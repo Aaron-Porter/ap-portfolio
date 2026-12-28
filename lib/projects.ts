@@ -130,7 +130,7 @@ export const projects: Record<string, Project> = {
     role: "Design Lead",
     start: "2020",
     end: "2021",
-    title: "Empowering financial caregivers with simplicity,\nsafety, and transparency.",
+    title: "Empowering financial caregivers with simplicity, safety, and transparency.",
     hero: { ...c("0TQtGllWfcC5wImRRWsS4btVi8.png"), ratio: 1128 / 656.890625 },
     about: [
       {
@@ -208,7 +208,7 @@ export const projects: Record<string, Project> = {
     role: "UX Design Lead",
     start: "2018",
     end: "2022",
-    title: "Building the future of how Wayfair Partners\nprocess millions of orders per week.",
+    title: "Building the future of how Wayfair Partners process millions of orders per week.",
     hero: { src: "/assets/wayfair/xrg7jYtKyjL7jg3Jbamb0nHtTc.png", ratio: 1128 / 594 },
     about: [
       { title: "The Brief", body: "Wayfair partnered with TTF at the end of 2018. We were tasked with embedding our team inside Wayfair to help revitalize & redesign aspects of Partner Home, the system they provide to fulfillment partners. Over the years, this system had drifted further and further away from the real needs of users, and as the company scaled, the friction became measurable." },
@@ -245,7 +245,7 @@ export const projects: Record<string, Project> = {
     role: "UX Design Lead",
     start: "2017",
     end: "2018",
-    title: "Elevating the experience of\npremium content across YouTube.",
+    title: "Elevating the experience of premium content across YouTube.",
     hero: { src: "/assets/youtube/UBKMdlAAl7RFSNPnGEMpQnZgWg.png", ratio: 1128 / 594 },
     about: [
       { title: "The Problem", body: "YouTube is the center of the universe for video on the internet. But from the beginning, its been optimized for one-off medium length content. So when we began investing heavily in original episodic & long-form programming, we needed to intentionally design for the experience of consuming that type of content." },
