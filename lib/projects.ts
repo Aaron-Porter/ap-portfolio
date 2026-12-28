@@ -387,3 +387,5 @@ export const projects: Record<string, Project> = {
     ],
   },
 };
+
+export const publicPaths = ["/", ...Object.keys(projects).map((slug) => `/projects/${slug}`), "/about"];

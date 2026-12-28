@@ -2,6 +2,9 @@
   "name": "aaron-porter-portfolio",
   "version": "1.0.0",
   "private": true,
+  "engines": {
+    "node": "24.x"
+  },
   "scripts": {
     "dev": "next dev --webpack",
     "build": "next build --webpack",
@@ -9,6 +12,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@next/third-parties": "16.3.5",
     "@stylexjs/stylex": "latest",
     "motion": "latest",
     "next": "latest",

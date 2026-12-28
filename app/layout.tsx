@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { FloatingNav } from "@/components/SiteChrome";
+import { PortfolioAnalytics } from "@/components/PortfolioAnalytics";
 import { pageMetadata, siteUrl } from "@/lib/metadata";
+import { publicPaths } from "@/lib/projects";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -15,6 +17,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body>
         {children}
         <FloatingNav />
+        {process.env.NODE_ENV === "production" && process.env.VERCEL_ENV !== "preview" && (
+          <PortfolioAnalytics paths={publicPaths} />
+        )}
       </body>
     </html>
   );
