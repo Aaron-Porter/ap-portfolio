@@ -2,13 +2,15 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import * as stylex from "@stylexjs/stylex";
 import { Footer } from "@/components/SiteChrome";
+import { portfolio } from "@/components/portfolioStyles";
 import { useState } from "react";
 
 const hoverSpring = { type: "spring", stiffness: 500, damping: 30 } as const;
-const cardImageSizes = "(max-width: 700px) calc(100vw - 32px), (max-width: 1280px) calc((100vw - 168px) / 2), 556px";
+const cardImageSizes =
+  "(max-width: 559px) calc(100vw - 32px), (max-width: 809px) calc(100vw - 48px), (max-width: 1208px) calc(50vw - 48px), 556px";
 
 type Project = {
   name: string;
@@ -41,21 +43,25 @@ const projects: Project[] = [
     large: true,
     contentTop: true,
   },
-  { name: "Matter", start: "2023", end: "NOW", icon: "/assets/home/matter.png" },
+  { name: "Matter", start: "2023", end: "NOW", icon: "/assets/home/matter.avif" },
   { name: "Carefull", start: "2020", end: "2021", href: "/projects/carefull", icon: "/assets/home/carefull.png" },
-  { name: "Wayfair", start: "2018", end: "2022", href: "/projects/wayfair", icon: "/assets/home/wayfair.png" },
-  { name: "YouTube", start: "2017", end: "2018", href: "/projects/youtube", icon: "/assets/home/youtube.png" },
+  { name: "Wayfair", start: "2018", end: "2022", href: "/projects/wayfair", icon: "/assets/home/wayfair.avif" },
+  { name: "YouTube", start: "2017", end: "2018", href: "/projects/youtube", icon: "/assets/home/youtube.avif" },
 ];
 
-function ProjectCard({ project, eager = false }: { project: Project; eager?: boolean }) {
+function ProjectCard({ project, eager }: { project: Project; eager: boolean }) {
   const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const reduced = useReducedMotion();
+  const active = hovered || focused;
+  const transition = reduced ? { duration: 0 } : hoverSpring;
   const content = (
     <motion.article
-      {...stylex.props(styles.card, project.large ? styles.largeCard : styles.smallCard)}
+      {...stylex.props(styles.card, project.large ? styles.largeCard : styles.smallCard, project.contentTop && styles.top)}
       initial={false}
-      animate={{ scale: hovered ? 1.03 : 1 }}
-      transition={hoverSpring}
-      onHoverStart={() => setHovered(true)}
+      animate={{ scale: active && !reduced ? 1.03 : 1 }}
+      transition={transition}
+      onHoverStart={() => setHovered(window.matchMedia("(hover: hover)").matches)}
       onHoverEnd={() => setHovered(false)}
     >
       {project.image && (
@@ -66,68 +72,71 @@ function ProjectCard({ project, eager = false }: { project: Project; eager?: boo
           fill
           sizes={cardImageSizes}
           quality={90}
-          loading={eager ? "eager" : "lazy"}
-          fetchPriority={eager ? "high" : undefined}
+          loading="eager"
+          fetchPriority={eager ? "high" : "auto"}
         />
       )}
-      <div {...stylex.props(styles.cardShade)} />
-      {project.href && (
+      {!project.large && project.href && (
         <motion.div
-          {...stylex.props(styles.viewProject)}
+          {...stylex.props(styles.highlight)}
           initial={false}
-          animate={{ opacity: hovered ? 1 : 0 }}
-          transition={hoverSpring}
-        >
-          View Project <span {...stylex.props(styles.projectArrow)} aria-hidden="true">-&gt;</span>
-        </motion.div>
+          animate={{ opacity: active ? 1 : 0 }}
+          transition={transition}
+        />
       )}
-      {!project.href && (
-        <motion.div
-          {...stylex.props(styles.comingSoon, project.large ? styles.comingSoonLarge : styles.comingSoonSmall)}
-          initial={false}
-          animate={{ opacity: hovered ? 1 : 0 }}
-          transition={hoverSpring}
-        >
-          Coming Soon
-        </motion.div>
-      )}
-      <div
+      <motion.div
         {...stylex.props(
-          styles.cardCopy,
-          project.large ? (project.contentTop ? styles.cardCopyTop : styles.cardCopyBottom) : styles.smallCardCopy,
+          styles.action,
+          project.large
+            ? project.href ? styles.viewProject : styles.comingSoon
+            : project.href ? styles.roundAction : styles.matterAction,
         )}
+        initial={false}
+        animate={{ opacity: active ? 1 : 0 }}
+        transition={transition}
+        aria-hidden={project.href ? true : undefined}
       >
+        {!project.href ? "Coming Soon" : (
+          <>
+            {project.large && "View Project"}
+            <span aria-hidden="true">-&gt;</span>
+          </>
+        )}
+      </motion.div>
+      <div {...stylex.props(styles.cardCopy, !project.large && styles.smallCopy)}>
         <h2 {...stylex.props(styles.cardTitle, project.large ? styles.largeTitle : styles.smallTitle)}>{project.name}</h2>
-        {project.description && <p {...stylex.props(styles.cardDescription)}>{project.description}</p>}
-        <p {...stylex.props(styles.meta, project.large ? styles.largeMeta : styles.smallMeta)}>
+        {project.description && <p {...stylex.props(portfolio.body, styles.cardDescription)}>{project.description}</p>}
+        <p {...stylex.props(portfolio.label, styles.meta, project.large ? styles.largeMeta : styles.smallMeta, !project.large && active && styles.bright)}>
           <span>{project.start}</span>
-          <span {...stylex.props(styles.arrow)}>-&gt;</span>
+          <span {...stylex.props(portfolio.arrow)}>-&gt;</span>
           <span>{project.end}</span>
         </p>
       </div>
       {project.icon && (
-        <Image {...stylex.props(styles.icon)} src={project.icon} alt="" width={40} height={32} unoptimized />
+        <Image {...stylex.props(styles.icon, active && styles.bright)} src={project.icon} alt="" width={40} height={32} unoptimized />
       )}
     </motion.article>
   );
 
+  const gridItem = stylex.props(project.large && styles.featured);
   return project.href ? (
-    <Link href={project.href} aria-label={`View ${project.name} project`}>
+    <Link
+      {...gridItem}
+      href={project.href}
+      onFocus={(event) => setFocused(event.currentTarget.matches(":focus-visible"))}
+      onBlur={() => setFocused(false)}
+    >
       {content}
     </Link>
   ) : (
-    <div>{content}</div>
+    <div {...gridItem}>{content}</div>
   );
 }
 
 export default function HomePage() {
   return (
-    <main {...stylex.props(styles.page)}>
-      <h1 {...stylex.props(styles.hero)}>
-        Aaron Porter designs products &amp;
-        <br />
-        systems to empower human agency.
-      </h1>
+    <main {...stylex.props(portfolio.page)}>
+      <h1 {...stylex.props(portfolio.title)}>Aaron Porter designs products &amp; systems to empower human agency.</h1>
       <section {...stylex.props(styles.grid)} aria-label="Selected work">
         {projects.map((project, index) => (
           <ProjectCard key={project.name} project={project} eager={index === 0} />
@@ -139,186 +148,81 @@ export default function HomePage() {
 }
 
 const styles = stylex.create({
-  page: {
-    width: "100%",
-    maxWidth: 1280,
-    minHeight: "100vh",
-    marginInline: "auto",
-    padding: "120px 76px 0",
-    "@media (max-width: 700px)": {
-      padding: "80px 16px 0",
-    },
-  },
-  hero: {
-    margin: 0,
-    marginBottom: 64,
-    color: "#fff",
-    fontSize: 40,
-    fontWeight: 400,
-    lineHeight: "44px",
-    letterSpacing: "-0.01em",
-    "@media (max-width: 700px)": {
-      marginBottom: 24,
-      fontSize: 20,
-      lineHeight: "22px",
-      letterSpacing: 0,
-    },
-  },
   grid: {
     display: "grid",
     gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+    marginTop: 64,
     gap: 16,
-    "@media (max-width: 700px)": {
-      gridTemplateColumns: "1fr",
-    },
+    "@media (min-width: 560px) and (max-width: 809px)": { marginTop: 32, gap: 12 },
+    "@media (max-width: 559px)": { gridTemplateColumns: "1fr", marginTop: 24 },
   },
+  featured: { gridColumn: "1 / -1", "@media (min-width: 810px)": { gridColumn: "auto" } },
   card: {
     position: "relative",
     display: "flex",
+    flexDirection: "column",
+    justifyContent: "space-between",
     width: "100%",
+    padding: 40,
     overflow: "hidden",
     borderRadius: 8,
     isolation: "isolate",
     backgroundColor: "rgba(255,255,255,.07)",
+    "@media (min-width: 810px) and (max-width: 1099px)": { padding: 32 },
+    "@media (max-width: 809px)": { padding: 24 },
   },
   largeCard: {
     height: 700,
-    "@media (max-width: 700px)": { height: 450 },
+    justifyContent: "flex-end",
+    "@media (min-width: 810px) and (max-width: 1099px)": { height: 550 },
+    "@media (min-width: 560px) and (max-width: 809px)": { height: 560 },
+    "@media (max-width: 559px)": { height: 450 },
   },
+  top: { justifyContent: "flex-start" },
   smallCard: {
     height: 300,
-    "@media (max-width: 700px)": { height: 200 },
+    "@media (min-width: 810px) and (max-width: 1099px)": { height: 250 },
+    "@media (max-width: 809px)": { height: 200 },
   },
-  cardImage: {
-    position: "absolute",
-    zIndex: -2,
-    inset: 0,
-    width: "100%",
-    height: "100%",
-    objectFit: "cover",
-  },
-  cardShade: {
-    position: "absolute",
-    zIndex: -1,
-    inset: 0,
-    background: "linear-gradient(to bottom, rgba(0,0,0,.03), transparent 25%, transparent 68%, rgba(0,0,0,.04))",
-  },
-  cardCopy: {
-    position: "absolute",
-    zIndex: 2,
-    left: 40,
-    right: 40,
-    display: "flex",
-    flexDirection: "column",
-    gap: 4,
-    "@media (max-width: 700px)": {
-      left: 24,
-      right: 24,
-    },
-  },
-  cardCopyTop: {
-    top: 40,
-    "@media (max-width: 700px)": { top: 24 },
-  },
-  cardCopyBottom: {
-    bottom: 40,
-    "@media (max-width: 700px)": { bottom: 24 },
-  },
-  smallCardCopy: {
-    top: 40,
-    gap: 8,
-    "@media (max-width: 700px)": { top: 24, gap: 10.5 },
-  },
-  cardTitle: {
-    margin: 0,
-    color: "#000",
-    fontSize: 32,
-    fontWeight: 400,
-    lineHeight: "38.4px",
-  },
-  largeTitle: { fontFamily: "Suisse Intl Medium, Helvetica, Arial, sans-serif" },
+  cardImage: { zIndex: -1, objectFit: "cover" },
+  highlight: { position: "absolute", inset: 0, zIndex: -1, backgroundColor: "#e35e17" },
+  cardCopy: { display: "flex", flexDirection: "column", gap: 4 },
+  smallCopy: { gap: 8 },
+  cardTitle: { margin: 0, fontSize: 32, fontWeight: 400, lineHeight: "38.4px" },
+  largeTitle: { color: "#000", fontFamily: "Suisse Intl Medium, Helvetica, Arial, sans-serif" },
   smallTitle: {
-    color: "#fff",
-    fontFamily: "Suisse Intl Regular, Helvetica, Arial, sans-serif",
-    "@media (max-width: 700px)": {
-      fontSize: 20,
-      lineHeight: "24px",
-    },
+    "@media (min-width: 810px) and (max-width: 1099px)": { fontSize: 24, lineHeight: "28.8px" },
+    "@media (max-width: 809px)": { fontSize: 20, lineHeight: "24px" },
   },
-  cardDescription: {
-    margin: 0,
-    color: "rgba(0,0,0,.65)",
-    fontSize: 16,
-    lineHeight: "22.4px",
-    letterSpacing: ".01em",
-    "@media (max-width: 700px)": {
-      fontSize: 14,
-      lineHeight: "19.6px",
-    },
-  },
-  meta: {
-    display: "flex",
-    alignItems: "flex-start",
-    gap: 8,
-    margin: 0,
-    color: "rgba(0,0,0,.4)",
-    fontFamily: "Suisse Intl Mono Regular, ui-monospace, SFMono-Regular, monospace",
-    fontSize: 14,
-    lineHeight: "15.4px",
-    textTransform: "uppercase",
-    "@media (max-width: 700px)": { fontSize: 10, lineHeight: "11px" },
-  },
-  arrow: {
-    fontFamily: "Inter, Arial, sans-serif",
-  },
-  largeMeta: { paddingTop: 12 },
-  smallMeta: { color: "rgba(255,255,255,.4)" },
-  icon: {
+  cardDescription: { margin: 0, color: "rgba(0,0,0,.65)", textWrap: "balance" },
+  meta: { display: "flex", alignItems: "center", gap: 8, margin: 0 },
+  largeMeta: { paddingTop: 12, color: "rgba(0,0,0,.6)" },
+  smallMeta: { height: 16, opacity: 0.46, transition: "opacity 150ms ease" },
+  icon: { marginBlock: 4, objectFit: "contain", opacity: 0.7, transition: "opacity 150ms ease" },
+  bright: { opacity: 1 },
+  action: {
     position: "absolute",
-    left: 40,
-    bottom: 44,
-    width: 40,
-    height: 32,
-    objectFit: "contain",
-    "@media (max-width: 700px)": {
-      left: 24,
-      bottom: 28,
-    },
-  },
-  comingSoon: {
-    position: "absolute",
-    zIndex: 3,
     right: 40,
     bottom: 40,
     height: 48,
     display: "flex",
     alignItems: "center",
-    paddingInline: 16,
-    borderRadius: 100,
-    fontFamily: "Inter, Arial, sans-serif",
-    fontSize: 16,
-    lineHeight: "19.2px",
-    "@media (max-width: 700px)": { display: "none" },
-  },
-  comingSoonLarge: { color: "#000", backgroundColor: "rgba(0,0,0,.1)" },
-  comingSoonSmall: { paddingLeft: 20, color: "#fff", backgroundColor: "rgba(255,255,255,.1)" },
-  viewProject: {
-    position: "absolute",
-    zIndex: 4,
-    right: 40,
-    bottom: 40,
-    height: 48,
-    display: "flex",
-    alignItems: "center",
+    justifyContent: "center",
     gap: 8,
-    padding: "0 16px 0 20px",
     borderRadius: 100,
-    color: "#fff",
     backgroundColor: "rgba(255,255,255,.1)",
     fontFamily: "Inter, Arial, sans-serif",
     fontSize: 16,
     lineHeight: "19.2px",
-    "@media (max-width: 700px)": { display: "none" },
+    pointerEvents: "none",
   },
-  projectArrow: { fontFamily: "Inter, Arial, sans-serif" },
+  viewProject: { paddingInline: "20px 16px", backgroundColor: "#e35e17" },
+  roundAction: { width: 48, right: 32, bottom: 36 },
+  matterAction: { right: 36, bottom: 36, paddingInline: "20px 16px" },
+  comingSoon: {
+    paddingInline: 16,
+    color: "#000",
+    backgroundColor: "rgba(0,0,0,.1)",
+    "@media (max-width: 1099px)": { top: 24, bottom: "auto", right: 24 },
+  },
 });

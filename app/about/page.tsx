@@ -1,37 +1,36 @@
-"use client";
-
 import Image from "next/image";
-import { motion } from "motion/react";
 import * as stylex from "@stylexjs/stylex";
 import { Footer, MediaNote } from "@/components/SiteChrome";
-import { useState } from "react";
+import { portfolio } from "@/components/portfolioStyles";
 
 const photos = [
-  { src: "/assets/about/family.jpeg", caption: "Mini-me", tall: true },
-  { src: "/assets/about/hiking.jpeg", caption: "", tall: true },
-  { src: "/assets/about/thinking.jpeg", caption: "Never not thinking deeply.", tall: false },
+  { src: "/assets/about/family.jpeg", eager: true, alt: "Aaron with his family", caption: "", tall: true },
+  { src: "/assets/about/hiking.jpeg", alt: "Aaron carrying his child on a lakeside trail", caption: "Mini-me", tall: true },
+  { src: "/assets/about/thinking.jpeg", eager: true, alt: "Aaron next to a sculpture of The Thinker", caption: "Never not thinking deeply.", tall: false },
   {
-    src: "/assets/about/acadia.jpg",
+    src: "/assets/about/acadia.avif",
+    alt: "Aaron working on a laptop at a campsite in Acadia National Park",
     caption: "Fitting in a bit of work in Acadia National Park. I'm really great at work life balance!",
     tall: false,
   },
 ];
 
-const photoSizes = "(max-width: 700px) calc((100vw - 48px) / 2), (max-width: 1280px) calc((100vw - 176px) / 2), 552px";
+const photoSizes =
+  "(max-width: 559px) calc(50vw - 24px), (max-width: 1099px) calc(50vw - 40px), (max-width: 1208px) calc(50vw - 52px), 552px";
 
 export default function AboutPage() {
   return (
-    <main {...stylex.props(styles.page)}>
-      <h1 {...stylex.props(styles.hero)}>
+    <main {...stylex.props(portfolio.page, styles.page)}>
+      <h1 {...stylex.props(portfolio.title, styles.hero)}>
         Aaron Porter designs software &amp; systems.
         <br />
-        Previously at <a {...stylex.props(styles.accent)} href="https://fable.app">Fable</a>,{" "}
-        <a {...stylex.props(styles.accent)} href="https://getcarefull.com">Carefull</a>,{" "}
-        <a {...stylex.props(styles.accent)} href="https://truetoform.design">TTF</a>, &amp;{" "}
-        <a {...stylex.props(styles.accent)} href="https://google.com">Google</a>.
+        Previously at <a {...stylex.props(styles.accent)} href="https://www.fable.app/" target="_blank" rel="noreferrer">Fable</a>,{" "}
+        <a {...stylex.props(styles.accent)} href="https://getcarefull.com/" target="_blank" rel="noreferrer">Carefull</a>,{" "}
+        <a {...stylex.props(styles.accent)} href="https://truetoform.design/" target="_blank" rel="noreferrer">TTF</a>, &amp;{" "}
+        <a {...stylex.props(styles.accent)} href="https://google.com/" target="_blank" rel="noreferrer">Google</a>.
       </h1>
 
-      <section {...stylex.props(styles.biography)}>
+      <section {...stylex.props(portfolio.body, styles.biography)}>
         <div {...stylex.props(styles.copyColumn)}>
           <p {...stylex.props(styles.copy)}>
             I started designing at 13. Living in a rural area with a limited internet connection, I lugged our family’s iMac to a
@@ -76,89 +75,46 @@ export default function AboutPage() {
 }
 
 function Photo({ photo }: { photo: (typeof photos)[number] }) {
-  const [hovered, setHovered] = useState(false);
-  const [opened, setOpened] = useState(false);
-
   return (
-    <motion.figure
-      {...stylex.props(styles.figure, photo.tall ? styles.tall : styles.short)}
-      onHoverStart={() => setHovered(true)}
-      onHoverEnd={() => setHovered(false)}
-    >
-      <Image {...stylex.props(styles.photo)} src={photo.src} alt="" fill sizes={photoSizes} quality={90} />
-      {photo.caption && (
-        <MediaNote
-          caption={photo.caption}
-          expanded={hovered || opened}
-          onToggle={() => {
-            if (!hovered) setOpened((value) => !value);
-          }}
-        />
-      )}
-    </motion.figure>
+    <figure {...stylex.props(styles.figure, photo.tall ? styles.tall : styles.short)}>
+      <Image {...stylex.props(styles.photo)} src={photo.src} alt={photo.alt} fill sizes={photoSizes} quality={90} loading={photo.eager ? "eager" : "lazy"} />
+      {photo.caption && <MediaNote caption={photo.caption} />}
+    </figure>
   );
 }
 
 const styles = stylex.create({
   page: {
-    width: "100%",
-    maxWidth: 1280,
-    minHeight: "100vh",
-    marginInline: "auto",
-    padding: "120px 76px 0",
-    "@media (max-width: 700px)": { padding: "120px 16px 0" },
+    "@media (min-width: 810px) and (max-width: 1099px)": { padding: "120px 24px 0 40px" },
+    "@media (min-width: 560px) and (max-width: 809px)": { padding: "100px 24px 0 40px" },
+    "@media (max-width: 559px)": { padding: "120px 16px 0" },
   },
   hero: {
-    margin: 0,
-    color: "#fff",
-    fontSize: 40,
-    fontWeight: 400,
-    lineHeight: "44px",
-    letterSpacing: "-0.01em",
-    "@media (max-width: 700px)": {
-      maxWidth: 278,
-      fontSize: 20,
-      lineHeight: "22px",
-      letterSpacing: 0,
-    },
+    "@media (max-width: 559px)": { marginRight: 80 },
   },
-  accent: { color: "#e35e17" },
+  accent: {
+    color: { default: "#e35e17", ":hover": "#0088ff", ":focus-visible": "#0088ff" },
+    textDecoration: { default: "none", ":hover": "underline" },
+  },
   biography: {
     display: "grid",
     gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
     gap: 40,
     marginTop: 40,
     color: "#c4c4c4",
-    fontSize: 16,
-    lineHeight: "22.4px",
-    "@media (max-width: 700px)": {
-      gridTemplateColumns: "1fr",
-      gap: 40,
-      marginTop: 24,
-      fontSize: 14,
-      lineHeight: "19.6px",
-    },
+    "@media (min-width: 560px) and (max-width: 809px)": { marginTop: 32 },
+    "@media (max-width: 559px)": { gridTemplateColumns: "1fr", marginTop: 24 },
   },
-  copyColumn: {
-    display: "flex",
-    flexDirection: "column",
-    gap: 22.4,
-    "@media (max-width: 700px)": { gap: 19.6 },
-  },
-  copy: { margin: 0, letterSpacing: "0.01em" },
+  copyColumn: { display: "flex", flexDirection: "column", gap: "1.4em" },
+  copy: { margin: 0 },
   photoGrid: {
     display: "grid",
     gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
     gap: 24,
     marginTop: 40,
-    "@media (max-width: 700px)": { gap: 16, marginTop: 40 },
+    "@media (max-width: 1099px)": { gap: 16 },
   },
-  photoColumn: {
-    display: "flex",
-    flexDirection: "column",
-    gap: 24,
-    "@media (max-width: 700px)": { gap: 16 },
-  },
+  photoColumn: { display: "flex", flexDirection: "column", gap: "inherit" },
   figure: {
     position: "relative",
     width: "100%",
@@ -167,7 +123,7 @@ const styles = stylex.create({
     borderRadius: 8,
     backgroundColor: "rgba(255,255,255,.07)",
   },
-  tall: { aspectRatio: "552 / 811.75" },
-  short: { aspectRatio: "552 / 721.5" },
-  photo: { width: "100%", height: "100%", display: "block", objectFit: "cover" },
+  tall: { aspectRatio: "0.68" },
+  short: { aspectRatio: "0.765073" },
+  photo: { objectFit: "cover" },
 });
