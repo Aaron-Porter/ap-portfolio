@@ -2,100 +2,151 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import * as stylex from "@stylexjs/stylex";
-import { useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import { portfolio } from "./portfolioStyles";
+
+const email = "aaron@aaronporter.io";
 
 export function FloatingNav() {
   const pathname = usePathname();
   if (pathname.startsWith("/archive/2016")) return null;
-  const work = pathname === "/" || pathname.startsWith("/projects/");
-  const about = pathname === "/about";
 
   return (
     <nav {...stylex.props(styles.nav)} aria-label="Primary navigation">
-      <div {...stylex.props(styles.navShell)}>
-        <div {...stylex.props(styles.navTrack)}>
-          <Link {...stylex.props(styles.navItem, work && styles.active)} href="/">
-            Work
-          </Link>
-          <Link {...stylex.props(styles.navItem, about && styles.active)} href="/about">
-            About
-          </Link>
-        </div>
+      <div {...stylex.props(styles.navTrack)}>
+        {["Work", "About"].map((name) => {
+          const href = name === "Work" ? "/" : "/about";
+          const active = pathname === href;
+          return (
+            <Link
+              key={href}
+              {...stylex.props(portfolio.body, styles.pill, styles.navItem, active && styles.active)}
+              href={href}
+              aria-current={active ? "page" : undefined}
+              onNavigate={(event) => {
+                if (!active) return;
+                event.preventDefault();
+                window.scrollTo({ top: 0, behavior: "instant" });
+              }}
+            >
+              {name}
+            </Link>
+          );
+        })}
       </div>
     </nav>
   );
 }
 
-export function Footer() {
-  const [copied, setCopied] = useState(false);
+export function Footer({ inlineTablet = false }: { inlineTablet?: boolean }) {
+  const address = useRef<HTMLSpanElement>(null);
+  const [status, setStatus] = useState<"copied" | "manual" | null>(null);
+  const reset = useRef<number | undefined>(undefined);
 
-  const copyEmail = async () => {
-    await navigator.clipboard.writeText("aaron@aaronporter.io");
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 1600);
-  };
+  useEffect(() => () => window.clearTimeout(reset.current), []);
 
-  const handleKeyDown = (event: React.KeyboardEvent<HTMLAnchorElement>) => {
-    if (event.key === "Enter" || event.key === " ") {
-      event.preventDefault();
-      void copyEmail();
+  async function copyEmail() {
+    try {
+      await navigator.clipboard.writeText(email);
+      setStatus("copied");
+    } catch {
+      // Keep a usable address in embedded browsers that disallow clipboard writes.
+      if (address.current) window.getSelection()?.selectAllChildren(address.current);
+      setStatus("manual");
     }
-  };
+    window.clearTimeout(reset.current);
+    reset.current = window.setTimeout(() => setStatus(null), 2500);
+  }
 
   return (
-    <footer {...stylex.props(styles.footer)}>
-      <a
-        {...stylex.props(styles.email)}
-        onClick={() => void copyEmail()}
-        onKeyDown={handleKeyDown}
-        role="button"
-        tabIndex={0}
-        aria-label="Copy Aaron Porter's email address"
-      >
-        <svg {...stylex.props(styles.copyIcon)} width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1Zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2Zm0 16H8V7h11v14Z" fill="currentColor" />
-        </svg>
-        <span>{copied ? "Copied" : "aaron@aaronporter.io"}</span>
-      </a>
-      <a {...stylex.props(styles.footerLink)} href="https://twitter.com/Aaron_porter" target="_blank" rel="noreferrer">
+    <footer {...stylex.props(portfolio.body, styles.footer, !inlineTablet && styles.stackOnTablet)}>
+      <div {...stylex.props(styles.contact)}>
+        <button
+          {...stylex.props(styles.pill, styles.email)}
+          type="button"
+          onClick={copyEmail}
+          aria-label={`Copy ${email}`}
+        >
+          <svg {...stylex.props(styles.copyIcon)} width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+            {status === "copied" ? (
+              <path d="m4 12 5 5L20 6" stroke="currentColor" strokeWidth="2" fill="none" />
+            ) : (
+              <path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1Zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2Zm0 16H8V7h11v14Z" fill="currentColor" />
+            )}
+          </svg>
+          <span ref={address} {...stylex.props(styles.address)}>{email}</span>
+        </button>
+        <span {...stylex.props(styles.status)} role="status">
+          {status === "manual" ? "Select and copy the address" : status === "copied" ? "Email copied" : ""}
+        </span>
+      </div>
+      <a {...stylex.props(styles.pill)} href="https://twitter.com/Aaron_porter" target="_blank" rel="noreferrer">
         Twitter
       </a>
-      <a {...stylex.props(styles.footerLink)} href="https://www.linkedin.com/in/aaporter/" target="_blank" rel="noreferrer">
+      <a {...stylex.props(styles.pill)} href="https://www.linkedin.com/in/aaporter/" target="_blank" rel="noreferrer">
         Linkedin
       </a>
     </footer>
   );
 }
 
-export function MediaNote({ caption, expanded, onToggle }: { caption: string; expanded: boolean; onToggle: () => void }) {
+export function MediaNote({ caption }: { caption: string }) {
+  const [expanded, setExpanded] = useState(false);
+  const reduced = useReducedMotion();
+  const id = useId();
+  const hovering = useRef(false);
+
   return (
     <motion.button
-      {...stylex.props(styles.mediaNote, expanded ? styles.mediaNoteExpanded : styles.mediaNoteCollapsed)}
-      onClick={onToggle}
-      layout
-      initial={false}
-      animate={{ borderRadius: expanded ? 8 : 12 }}
-      transition={{
-        layout: { type: "spring", stiffness: 500, damping: 30 },
-        borderRadius: { type: "spring", stiffness: 500, damping: 30 },
-      }}
+      {...stylex.props(styles.mediaButton)}
+      type="button"
       aria-label={expanded ? "Hide image note" : "Show image note"}
+      aria-describedby={expanded ? id : undefined}
       aria-expanded={expanded}
+      aria-controls={id}
+      onHoverStart={() => {
+        // Touch browsers can synthesize mouse enters as images scroll under a tap.
+        if (!window.matchMedia("(hover: hover)").matches) return;
+        hovering.current = true;
+        setExpanded(true);
+      }}
+      onHoverEnd={() => {
+        if (!hovering.current) return;
+        hovering.current = false;
+        setExpanded(false);
+      }}
+      onClick={(event) => {
+        if (!hovering.current || event.detail === 0) setExpanded((open) => !open);
+      }}
+      onBlur={() => setExpanded(false)}
+      onKeyDown={(event) => {
+        if (event.key === "Escape") setExpanded(false);
+      }}
     >
       <motion.span
-        {...stylex.props(styles.mediaNoteText)}
-        animate={{ opacity: expanded ? 1 : 0 }}
-        transition={{ duration: expanded ? 0.18 : 0.1, delay: expanded ? 0.05 : 0, ease: [0.22, 1, 0.36, 1] }}
+        {...stylex.props(styles.mediaNote, expanded && styles.expanded)}
+        layout={!reduced}
+        initial={false}
+        animate={{ borderRadius: expanded ? 8 : 12 }}
+        transition={reduced ? { duration: 0 } : { type: "spring", stiffness: 500, damping: 30 }}
       >
-        {caption}
-      </motion.span>
-      <motion.span {...stylex.props(styles.mediaInfo)} animate={{ opacity: expanded ? 0 : 1 }} aria-hidden="true">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none">
-          <path d="M10.667 10.958H12v9.334h1.334" stroke="#fff" strokeWidth="2.667" strokeLinecap="round" strokeLinejoin="round" />
-          <path d="M12 6.958a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z" fill="#fff" />
-        </svg>
+        <motion.span
+          id={id}
+          hidden={!expanded}
+          initial={false}
+          animate={{ opacity: expanded ? 1 : 0 }}
+          transition={reduced ? { duration: 0 } : { duration: 0.18, delay: 0.05 }}
+        >
+          {caption}
+        </motion.span>
+        {!expanded && (
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M10.667 10.958H12v9.334h1.334" stroke="#fff" strokeWidth="2.667" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M12 6.958a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z" fill="#fff" />
+          </svg>
+        )}
       </motion.span>
     </motion.button>
   );
@@ -107,12 +158,10 @@ const styles = stylex.create({
     zIndex: 50,
     left: 0,
     right: 0,
-    bottom: 36,
+    bottom: "max(36px, env(safe-area-inset-bottom))",
     width: "max-content",
     marginInline: "auto",
-  },
-  navShell: {
-    borderRadius: 1000,
+    borderRadius: 100,
     backgroundColor: "#000",
     boxShadow: "rgba(0,0,0,.59) 0 .602187px .421531px -1.25px, rgba(0,0,0,.52) 0 2.28853px 1.60197px -2.5px, rgba(0,0,0,.21) 0 10px 7px -3.75px",
   },
@@ -122,120 +171,84 @@ const styles = stylex.create({
     padding: 4,
     borderRadius: 100,
     backgroundColor: "rgba(255,255,255,.15)",
+    boxShadow: "inset 0 0 0 1px rgba(255,255,255,.07)",
   },
-  navItem: {
-    height: 40,
+  pill: {
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
-    overflow: "hidden",
     padding: "12px 16px",
     borderRadius: 100,
     color: "rgba(255,255,255,.7)",
-    fontSize: 16,
-    lineHeight: "22.4px",
-    letterSpacing: ".01em",
+    backgroundColor: { default: "transparent", ":hover": "rgba(255,255,255,.07)" },
     transition: "color 180ms ease, background-color 180ms ease",
-    "@media (max-width: 700px)": { fontSize: 14, lineHeight: "19.6px" },
   },
-  active: {
-    color: "#000",
-    backgroundColor: "#fff",
-  },
+  navItem: { height: 40 },
+  active: { color: "#000", backgroundColor: { default: "#fff", ":hover": "#fff" } },
   footer: {
     display: "flex",
     alignItems: "center",
     gap: 16,
     marginTop: 80,
     paddingBottom: 120,
-    color: "rgba(255,255,255,.7)",
-    "@media (max-width: 700px)": {
+    "@media (max-width: 559px)": {
       alignItems: "flex-start",
       flexDirection: "column",
-      gap: 16,
       marginTop: 40,
       paddingBottom: 180,
     },
   },
-  email: {
-    height: 48,
-    display: "flex",
-    alignItems: "center",
-    gap: 10,
-    overflow: "hidden",
-    borderRadius: 100,
-    padding: "12px 16px",
-    backgroundColor: {
-      default: "transparent",
-      ":hover": "rgba(255,255,255,.07)",
+  stackOnTablet: {
+    "@media (min-width: 560px) and (max-width: 809px)": {
+      alignItems: "flex-start",
+      flexDirection: "column",
+      marginTop: 40,
+      paddingBottom: 180,
     },
-    color: "rgba(255,255,255,.7)",
-    cursor: "pointer",
-    fontSize: 16,
-    lineHeight: "22.4px",
-    letterSpacing: ".01em",
-    transition: "background-color 180ms ease",
-    "@media (max-width: 700px)": { fontSize: 14, lineHeight: "19.6px" },
   },
+  contact: { position: "relative" },
+  email: { height: 48, gap: 10, borderWidth: 0, cursor: "pointer", letterSpacing: "inherit" },
   copyIcon: { flexShrink: 0, color: "rgba(255,255,255,.4)" },
-  footerLink: {
-    display: "flex",
-    alignItems: "center",
-    padding: "12px 16px",
-    borderRadius: 100,
-    fontSize: 16,
-    lineHeight: "22.4px",
-    letterSpacing: ".01em",
-    "@media (max-width: 700px)": { fontSize: 14, lineHeight: "19.6px" },
-    color: {
-      default: "rgba(255,255,255,.7)",
-      ":hover": "#fff",
-    },
-    transition: "color 180ms ease",
+  address: { userSelect: "all" },
+  status: { position: "absolute", bottom: "100%", left: 16, fontSize: 13, whiteSpace: "nowrap" },
+  mediaButton: {
+    position: "absolute",
+    inset: 0,
+    width: "100%",
+    height: "100%",
+    borderWidth: 0,
+    padding: 0,
+    backgroundColor: "transparent",
+    cursor: "pointer",
+    containerType: "size",
+    touchAction: "manipulation",
+    outlineOffset: -4,
   },
   mediaNote: {
     position: "absolute",
     right: 40,
     bottom: 40,
-    display: "block",
-    overflow: "hidden",
-    borderStyle: "none",
-    borderWidth: 0,
-    outlineStyle: "none",
-    appearance: "none",
-    backgroundColor: "#272727",
-    cursor: "pointer",
-  },
-  mediaNoteCollapsed: {
+    display: "grid",
+    placeItems: "center",
     width: 24,
     height: 24,
-    padding: 0,
-    borderRadius: 12,
-  },
-  mediaNoteExpanded: {
-    width: 332,
-    height: "auto",
-    padding: 16,
-    borderRadius: 8,
-  },
-  mediaNoteText: {
-    display: "block",
-    width: 300,
-    color: "#fff",
+    overflow: "hidden",
+    backgroundColor: "#272727",
     fontFamily: "Inter, Arial, sans-serif",
     fontSize: 16,
     lineHeight: "19.2px",
     textAlign: "left",
   },
-  mediaInfo: {
-    position: "absolute",
-    top: 6,
-    left: 6,
-    display: "grid",
-    placeItems: "center",
-    width: 12,
-    height: 12,
-    color: "rgba(255,255,255,.7)",
-    lineHeight: 0,
+  expanded: {
+    right: "clamp(8px, 100% - 340px, 40px)",
+    bottom: "clamp(8px, 100% - 176px, 40px)",
+    width: "min(332px, 100% - 16px)",
+    height: "auto",
+    maxHeight: "calc(100% - 16px)",
+    padding: 16,
+    justifyItems: "start",
+    overflowY: "auto",
+    "@container (max-width: 320px)": { fontSize: 14, lineHeight: "17px", padding: 10 },
+    "@container (max-width: 200px)": { fontSize: 12, lineHeight: "15px", padding: 8 },
   },
 });

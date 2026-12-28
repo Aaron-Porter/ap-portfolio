@@ -65,3 +65,18 @@ button {
   background: #e35e17;
   color: #fff;
 }
+
+:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 4px;
+  scroll-margin-bottom: 100px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  a,
+  button,
+  img,
+  p {
+    transition: none !important;
+  }
+}
