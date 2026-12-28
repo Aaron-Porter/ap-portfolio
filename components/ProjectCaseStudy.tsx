@@ -128,6 +128,7 @@ function Media({ media, hero = false }: { media: MediaItem; hero?: boolean }) {
     <figure
       {...stylex.props(
         styles.media,
+        media.type === "video" && stylex.defaultMarker(),
         media.layout === "half" ? styles.half : media.layout === "third" ? styles.third : styles.full,
         media.tabletSpan === 3 && styles.tabletWide,
         media.tabletSpan === 4 && styles.tabletFull,

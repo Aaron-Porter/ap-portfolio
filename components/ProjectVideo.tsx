@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 
 export function ProjectVideo({ src, alt }: { src: string; alt: string }) {
   const ref = useRef<HTMLVideoElement>(null);
+  const nearby = useInView(ref, { margin: "600px 0px", once: true });
   const inView = useInView(ref);
   const [paused, setPaused] = useState(false);
   const [playing, setPlaying] = useState(false);
@@ -25,7 +26,7 @@ export function ProjectVideo({ src, alt }: { src: string; alt: string }) {
   useEffect(() => {
     const video = ref.current!;
     function update() {
-      if (!inView || document.hidden || paused) {
+      if (!nearby || !inView || document.hidden || paused) {
         video.pause();
       } else {
         // Browsers in power saving mode may require an explicit play gesture.
@@ -35,7 +36,7 @@ export function ProjectVideo({ src, alt }: { src: string; alt: string }) {
     update();
     document.addEventListener("visibilitychange", update);
     return () => document.removeEventListener("visibilitychange", update);
-  }, [inView, paused]);
+  }, [nearby, inView, paused]);
 
   function toggle() {
     const video = ref.current!;
@@ -53,8 +54,8 @@ export function ProjectVideo({ src, alt }: { src: string; alt: string }) {
       <video
         {...stylex.props(styles.video)}
         ref={ref}
-        src={src}
-        poster={src.replace(/\.mp4$/, ".jpg")}
+        src={nearby ? src : undefined}
+        poster={nearby ? src.replace(/\.mp4$/, ".jpg") : undefined}
         aria-label={alt}
         muted
         loop
@@ -95,6 +96,8 @@ const styles = stylex.create({
     transition: "opacity 160ms ease",
   },
   playing: {
-    "@media (hover: hover)": { opacity: { default: 0, ":focus-visible": 1, ":hover": 1 } },
+    "@media (hover: hover)": {
+      opacity: { default: 0, ":focus-visible": 1, [stylex.when.ancestor(":hover")]: 1 },
+    },
   },
 });
