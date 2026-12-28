@@ -307,10 +307,54 @@ function projectPanelMetrics(slug: LegacyProject["slug"], scrollY: number) {
 }
 
 function storedWorkScroll() {
-  const stored = window.sessionStorage.getItem("legacyWorkScroll");
-  if (stored === null) return null;
-  const value = Number(stored);
-  return Number.isFinite(value) && value >= 0 ? value : null;
+  try {
+    const stored = window.sessionStorage.getItem("legacyWorkScroll");
+    const value = Number(stored);
+    return stored !== null && Number.isFinite(value) && value >= 0 ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveWorkScroll(value: number) {
+  try {
+    window.sessionStorage.setItem("legacyWorkScroll", String(value));
+  } catch {
+    // The mounted archive layout also keeps the position in memory.
+  }
+}
+
+function LegacyDialog({ label, onDismiss, children }: {
+  label: string;
+  onDismiss: () => void;
+  children: React.ReactNode;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useLayoutEffect(() => {
+    const dialog = ref.current!;
+    const root = document.documentElement;
+    const overflow = root.style.overflow;
+    dialog.showModal();
+    root.style.overflow = "hidden";
+    return () => {
+      dialog.close();
+      root.style.overflow = overflow;
+    };
+  }, []);
+
+  return (
+    <dialog
+      {...stylex.props(styles.dialog)}
+      aria-label={label}
+      ref={ref}
+      onCancel={(event) => {
+        event.preventDefault();
+        onDismiss();
+      }}
+    >
+      {children}
+    </dialog>
+  );
 }
 
 function Wordmark({ large = false, collapsed = false, dark = false }: { large?: boolean; collapsed?: boolean; dark?: boolean }) {
@@ -368,19 +412,38 @@ function LegacyHeader({ view }: { view: string }) {
 function LegacyMobileMenu({ dark }: { dark: boolean }) {
   const [menuOpen, setMenuOpen] = useState(false);
 
+  const reduced = useReducedMotion();
+  const close = () => setMenuOpen(false);
+
   return (
     <>
-      <button {...stylex.props(styles.mobileMenuButton, dark && styles.mobileMenuDark)} onClick={() => setMenuOpen(true)} type="button">Menu.</button>
+      <button
+        {...stylex.props(styles.mobileMenuButton, dark && styles.mobileMenuDark)}
+        onClick={() => setMenuOpen(true)}
+        type="button"
+        aria-haspopup="dialog"
+        aria-expanded={menuOpen}
+      >
+        Menu.
+      </button>
       <AnimatePresence>
         {menuOpen && (
-          <motion.div {...stylex.props(styles.mobileMenu)} initial={{ scale: 1.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 1.4, opacity: 0 }} transition={{ duration: 0.4 }}>
-            <button {...stylex.props(styles.mobileMenuClose)} onClick={() => setMenuOpen(false)} type="button">Close.</button>
-            <nav {...stylex.props(styles.mobileMenuNav)}>
-              <Link href={ROOT} onClick={() => setMenuOpen(false)}>Home</Link>
-              <Link href={`${ROOT}/work`} onClick={() => setMenuOpen(false)}>Work</Link>
-              <Link href={`${ROOT}/about`} onClick={() => setMenuOpen(false)}>About</Link>
-            </nav>
-          </motion.div>
+          <LegacyDialog label="2016 portfolio menu" onDismiss={close}>
+            <motion.div
+              {...stylex.props(styles.mobileMenu)}
+              initial={{ scale: 1.4, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 1.4, opacity: 0 }}
+              transition={{ duration: reduced ? 0 : 0.4 }}
+            >
+              <button {...stylex.props(styles.mobileMenuClose)} onClick={close} type="button">Close.</button>
+              <nav {...stylex.props(styles.mobileMenuNav)}>
+                <Link href={ROOT} onClick={close}>Home</Link>
+                <Link href={`${ROOT}/work`} scroll={false} onClick={close}>Work</Link>
+                <Link href={`${ROOT}/about`} onClick={close}>About</Link>
+              </nav>
+            </motion.div>
+          </LegacyDialog>
         )}
       </AnimatePresence>
     </>
@@ -389,7 +452,7 @@ function LegacyMobileMenu({ dark }: { dark: boolean }) {
 
 function HomeView() {
   return (
-    <section {...stylex.props(styles.home)}>
+    <main {...stylex.props(styles.home)}>
       <Link {...stylex.props(styles.directional, styles.directionalLeft)} href={`${ROOT}/about`}>
         <Arrow left /> About me
       </Link>
@@ -397,7 +460,7 @@ function HomeView() {
         My Work <Arrow />
       </Link>
       <div {...stylex.props(styles.homeLogo)}><Wordmark large /></div>
-    </section>
+    </main>
   );
 }
 
@@ -424,7 +487,6 @@ function WorkProject({ project, index, activeProject, onActivate }: { project: L
         const currentTitleSize = title ? Number.parseFloat(window.getComputedStyle(title).fontSize) : 126;
         const destinationTitleSize = Math.min(360, Math.max(88, window.innerWidth * 0.2));
         const titleOffsetY = bounds.top + bounds.height / 2 - window.innerHeight / 2;
-        window.sessionStorage.setItem("legacyWorkScroll", String(window.scrollY));
         onActivate(project, clipPath, titleOffsetY, currentTitleSize / destinationTitleSize);
       }}
     >
@@ -466,7 +528,7 @@ function WorkView({ transition, onActivate }: { transition: ProjectTransition | 
         <h2 {...stylex.props(styles.archiveHeading)}>Archive</h2>
         <div {...stylex.props(styles.archiveGrid)}>{archiveItems.map((item) => <ArchiveItem key={item.title} item={item} />)}</div>
       </section>
-      <footer {...stylex.props(styles.legacyFooter)}><Link href={ROOT}><Wordmark collapsed /></Link></footer>
+      <footer {...stylex.props(styles.legacyFooter)}><Link href={ROOT} aria-label="Home"><Wordmark collapsed /></Link></footer>
     </div>
   );
 }
@@ -488,7 +550,7 @@ function AboutView() {
         <div><h2 {...stylex.props(styles.aboutMeTitle)}>Hello,</h2><p {...stylex.props(styles.aboutMeCopy)}>My name is Aaron Porter and I am a designer, filmmaker, and creative based out of Grand Rapids, Michigan. I am currently a student at Kendall College of Art and Design at Ferris State University, majoring in the Collaborative Design program with a minor in Digital Media. I am the core producer and creative director at Mainstay, where we are striving to tell stories through film &amp; design.</p></div>
         <div {...stylex.props(styles.resume)}><a href="/assets/archive/aaron-porter-2016-resume.pdf" target="_blank" rel="noreferrer">Download my resume.</a></div>
       </section>
-      <footer {...stylex.props(styles.aboutFooter)}><Link href={ROOT}><Wordmark collapsed dark /></Link></footer>
+      <footer {...stylex.props(styles.aboutFooter)}><Link href={ROOT} aria-label="Home"><Wordmark collapsed dark /></Link></footer>
     </div>
   );
 }
@@ -496,7 +558,7 @@ function AboutView() {
 function ImageBlock({ image, eager = false, dense = false, onOpen }: { image: LegacyImage; eager?: boolean; dense?: boolean; onOpen: () => void }) {
   return (
     <button {...stylex.props(styles.caseImageButton, dense && styles.caseImageButtonDense)} style={{ position: "relative" }} type="button" onClick={onOpen}>
-      <Image {...stylex.props(styles.caseImage, image.contain && styles.containImage)} src={image.src} alt={image.alt} fill sizes={dense ? "(max-width: 599px) 25vw, 20vw" : "(max-width: 700px) 100vw, 35vw"} quality={dense ? 75 : 90} priority={eager} />
+      <Image {...stylex.props(styles.caseImage, image.contain && styles.containImage)} src={image.src} alt={image.alt} fill sizes={dense ? "(max-width: 599px) 25vw, 20vw" : "(max-width: 700px) 100vw, 35vw"} quality={dense ? 75 : 90} loading={eager ? "eager" : "lazy"} />
     </button>
   );
 }
@@ -505,12 +567,8 @@ function CaseStudyView({ project, transitionActive, onBackToWork }: { project: L
   const [lightbox, setLightbox] = useState<LegacyImage | null>(null);
   const [scrolled, setScrolled] = useState(false);
 
-  useEffect(() => {
-    if (!lightbox) return;
-    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") setLightbox(null); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [lightbox]);
+  const reduced = useReducedMotion();
+  const closeImage = () => setLightbox(null);
 
   useEffect(() => {
     const updateScrollState = () => setScrolled(window.scrollY > 40);
@@ -528,7 +586,7 @@ function CaseStudyView({ project, transitionActive, onBackToWork }: { project: L
           if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
           event.preventDefault();
           const destinationScroll = storedWorkScroll() ?? recommendedWorkScroll(project.slug);
-          window.sessionStorage.setItem("legacyWorkScroll", String(destinationScroll));
+          saveWorkScroll(destinationScroll);
           const metrics = projectPanelMetrics(project.slug, destinationScroll);
           onBackToWork(project, metrics.clipPath, metrics.titleOffsetY, metrics.titleScale);
         }}
@@ -542,7 +600,7 @@ function CaseStudyView({ project, transitionActive, onBackToWork }: { project: L
         <a {...stylex.props(styles.caseNavLink)} href="#deliverables">Final Deliverables</a>
       </nav>
       <section {...stylex.props(styles.caseHero)}>
-        <Image {...stylex.props(styles.coverImage)} src={project.hero} alt={project.heroAlt} fill sizes="100vw" quality={90} priority />
+        <Image {...stylex.props(styles.coverImage)} src={project.hero} alt={project.heroAlt} fill sizes="100vw" quality={90} loading="eager" />
         <div {...stylex.props(styles.caseHeroShade)} />
         <h1 {...stylex.props(styles.caseHeroTitle)} style={{ color: project.slug === "thrive" ? project.accent : "#fff" }}>{project.title}</h1>
       </section>
@@ -593,9 +651,22 @@ function CaseStudyView({ project, transitionActive, onBackToWork }: { project: L
       </main>
       <AnimatePresence>
         {lightbox && (
-          <motion.button {...stylex.props(styles.lightbox)} type="button" onClick={() => setLightbox(null)} initial={{ y: "-100%" }} animate={{ y: 0 }} exit={{ y: "-100%" }} transition={{ duration: 0.4, ease }} aria-label="Close image">
-            <span {...stylex.props(styles.lightboxImage)}><Image {...stylex.props(styles.lightboxActual)} src={lightbox.src} alt={lightbox.alt} fill sizes="90vw" quality={90} /></span>
-          </motion.button>
+          <LegacyDialog label={lightbox.alt} onDismiss={closeImage}>
+            <motion.button
+              {...stylex.props(styles.lightbox)}
+              type="button"
+              onClick={closeImage}
+              initial={{ y: "-100%" }}
+              animate={{ y: 0 }}
+              exit={{ y: "-100%" }}
+              transition={{ duration: reduced ? 0 : 0.4, ease }}
+              aria-label="Close image"
+            >
+              <span {...stylex.props(styles.lightboxImage)}>
+                <Image {...stylex.props(styles.lightboxActual)} src={lightbox.src} alt={lightbox.alt} fill sizes="90vw" quality={90} />
+              </span>
+            </motion.button>
+          </LegacyDialog>
         )}
       </AnimatePresence>
     </div>
@@ -626,6 +697,7 @@ function GrainOverlay() {
     };
 
     const update = () => {
+      if (document.hidden) return;
       for (let index = 0; index < patternData.data.length; index += 4) {
         const value = Math.floor(Math.random() * 255);
         patternData.data[index] = value;
@@ -651,7 +723,7 @@ function GrainOverlay() {
   return <canvas ref={canvasRef} {...stylex.props(styles.grainCanvas)} aria-hidden="true" />;
 }
 
-function BackgroundSequence({ view }: { view: string }) {
+function BackgroundSequence({ view, covered }: { view: string; covered: boolean }) {
   const forwardRef = useRef<HTMLVideoElement>(null);
   const reverseRef = useRef<HTMLVideoElement>(null);
   const targetFrame = view === "home" ? 0 : view === "about" ? 170 : 80;
@@ -659,6 +731,12 @@ function BackgroundSequence({ view }: { view: string }) {
   const [posterFrame, setPosterFrame] = useState(targetFrame);
   const [activeDirection, setActiveDirection] = useState<"forward" | "reverse" | null>(null);
   const reduced = useReducedMotion();
+  const [loadMotion, setLoadMotion] = useState(false);
+
+  // Keep initial markup independent of the browser's motion preference.
+  useEffect(() => {
+    setLoadMotion(!reduced);
+  }, [reduced]);
 
   useEffect(() => {
     const startFrame = currentFrameRef.current;
@@ -729,14 +807,14 @@ function BackgroundSequence({ view }: { view: string }) {
 
   return (
     <div {...stylex.props(styles.backgroundSequence, view === "about" && styles.backgroundAbout)}>
-      {posters.map((poster) => <Image key={poster.frame} {...stylex.props(styles.backgroundPoster, posterFrame !== poster.frame && styles.backgroundPosterHidden)} src={poster.src} alt="" fill sizes="100vw" quality={90} priority />)}
-      <video ref={forwardRef} {...stylex.props(styles.backgroundVideo, activeDirection === "forward" && styles.backgroundVideoActive)} muted playsInline preload="auto" aria-hidden="true">
+      {posters.map((poster) => <Image key={poster.frame} {...stylex.props(styles.backgroundPoster, posterFrame !== poster.frame && styles.backgroundPosterHidden)} src={poster.src} alt="" fill sizes="100vw" quality={90} loading="eager" />)}
+      <video ref={forwardRef} {...stylex.props(styles.backgroundVideo, activeDirection === "forward" && styles.backgroundVideoActive)} muted playsInline preload={loadMotion ? "auto" : "none"} aria-hidden="true">
         <source src="/assets/archive/hero-loop.mp4" type="video/mp4" />
       </video>
-      <video ref={reverseRef} {...stylex.props(styles.backgroundVideo, activeDirection === "reverse" && styles.backgroundVideoActive)} muted playsInline preload="auto" aria-hidden="true">
+      <video ref={reverseRef} {...stylex.props(styles.backgroundVideo, activeDirection === "reverse" && styles.backgroundVideoActive)} muted playsInline preload={loadMotion ? "auto" : "none"} aria-hidden="true">
         <source src="/assets/archive/hero-loop-reverse.mp4" type="video/mp4" />
       </video>
-      <GrainOverlay />
+      {loadMotion && !covered && <GrainOverlay />}
     </div>
   );
 }
@@ -744,6 +822,7 @@ function BackgroundSequence({ view }: { view: string }) {
 export function LegacyPortfolio() {
   const pathname = usePathname();
   const router = useRouter();
+  const reduced = useReducedMotion();
   const view = useMemo(() => {
     const rest = pathname.slice(ROOT.length).split("/").filter(Boolean);
     if (!rest.length) return "home";
@@ -760,11 +839,19 @@ export function LegacyPortfolio() {
   const [projectTransition, setProjectTransition] = useState<ProjectTransition | null>(null);
 
   const openProject = (activeProject: LegacyProject, clipPath: string, titleOffsetY: number, titleScale: number) => {
+    if (reduced) {
+      router.push(`${ROOT}/project/${activeProject.slug}`, { scroll: false });
+      return;
+    }
     reverseAnimationFinishedRef.current = false;
     setProjectTransition({ project: activeProject, direction: "toProject", clipPath, titleOffsetY, titleScale });
   };
 
   const returnToWork = (activeProject: LegacyProject, clipPath: string, titleOffsetY: number, titleScale: number) => {
+    if (reduced) {
+      router.push(`${ROOT}/work`, { scroll: false });
+      return;
+    }
     reverseAnimationFinishedRef.current = false;
     setProjectTransition({ project: activeProject, direction: "toWork", clipPath, titleOffsetY, titleScale });
     window.requestAnimationFrame(() => router.push(`${ROOT}/work`, { scroll: false }));
@@ -772,9 +859,10 @@ export function LegacyPortfolio() {
 
   useLayoutEffect(() => {
     const previousView = previousViewRef.current;
+    if (previousView === view) return;
     if (previousView === "work" && view.startsWith("project:")) {
       workScrollRef.current = window.scrollY;
-      window.sessionStorage.setItem("legacyWorkScroll", String(window.scrollY));
+      saveWorkScroll(window.scrollY);
     }
     const savedWorkScroll = storedWorkScroll();
     const top = view === "work" && previousView.startsWith("project:")
@@ -797,10 +885,10 @@ export function LegacyPortfolio() {
   return (
     <div {...stylex.props(styles.legacyRoot)}>
       <link rel="stylesheet" href="https://use.typekit.net/zia5tfo.css" />
-      <BackgroundSequence view={backgroundView} />
+      <BackgroundSequence view={backgroundView} covered={Boolean(project)} />
       <LegacyMobileMenu dark={view === "about"} />
       {view !== "home" && <LegacyHeader view={view === "about" ? "about" : project ? "case" : "work"} />}
-      <div key={view} {...stylex.props(styles.legacyScene)}>
+      <div key={view} {...stylex.props(styles.legacyScene)} role={view === "work" || view === "about" ? "main" : undefined}>
         {view === "home" && <HomeView />}
         {view === "work" && <WorkView transition={projectTransition} onActivate={openProject} />}
         {view === "about" && <AboutView />}
@@ -823,7 +911,7 @@ export function LegacyPortfolio() {
               if (view === "work") setProjectTransition(null);
             }}
           >
-            <Image {...stylex.props(styles.coverImage)} src={projectTransition.project.hero} alt="" fill sizes="100vw" quality={90} priority />
+            <Image {...stylex.props(styles.coverImage)} src={projectTransition.project.hero} alt="" fill sizes="100vw" quality={90} loading="eager" />
             <div {...stylex.props(styles.workShade)} />
             <motion.h2
               {...stylex.props(styles.caseHeroTitle)}
@@ -858,7 +946,13 @@ const styles = stylex.create({
   backgroundVideoActive: { opacity: 1 },
   grainCanvas: { position: "absolute", zIndex: 10, inset: 0, width: "100%", height: "100%", pointerEvents: "none", transform: "translate3d(0,0,0) rotate(360deg)", backfaceVisibility: "hidden" },
   wordmark: { display: "inline-flex", alignItems: "baseline", overflow: "visible", color: "#fff", fontSize: 36, fontWeight: 700, lineHeight: .8, letterSpacing: 0, whiteSpace: "nowrap" },
-  wordmarkLarge: { color: RED, fontSize: 270, marginTop: "-.15em", "@media (max-width: 1119px)": { fontSize: 144 }, "@media (max-width: 799px)": { fontSize: 90 } },
+  wordmarkLarge: {
+    color: RED,
+    fontSize: "min(270px, 30vw - 100px)",
+    marginTop: "-.15em",
+    "@media (min-width: 800px) and (max-width: 1119px)": { fontSize: 144 },
+    "@media (max-width: 799px)": { fontSize: 90 },
+  },
   wordmarkDark: { color: "#000" },
   wordmarkRest: { display: "inline-block", overflow: "hidden", whiteSpace: "nowrap" },
   arrow: { position: "relative", display: "inline-block", width: "2.3em", height: 1, marginLeft: 10, verticalAlign: "middle", backgroundColor: "currentColor", transition: "width .3s ease", "::after": { content: '""', position: "absolute", right: 0, top: -4, width: 8, height: 8, borderTop: "1px solid currentColor", borderRight: "1px solid currentColor", transform: "rotate(45deg)" } },
@@ -868,13 +962,27 @@ const styles = stylex.create({
   directionalRight: { right: "3%", ":hover": { transform: "translate(-10%,-50%)" } },
   header: { position: "fixed", zIndex: 80, top: 0, left: "3%", display: "block", padding: "28px 5vw 5vh 0", "@media (max-width: 599px)": { display: "none" } },
   headerCase: { padding: "28px 0 0" },
-  headerNav: { display: "flex", flexDirection: "column", gap: 2, marginTop: 20, color: "#fff", fontSize: 16, fontWeight: 500, opacity: 0, transform: "translateX(-12px)", transition: "opacity .3s ease,transform .3s ease" },
+  headerNav: { display: "flex", flexDirection: "column", gap: 2, marginTop: 20, color: "#fff", fontSize: 16, fontWeight: 500, opacity: { default: 0, ":focus-within": 1 }, transform: { default: "translateX(-12px)", ":focus-within": "none" }, transition: "opacity .3s ease,transform .3s ease" },
   headerNavVisible: { opacity: 1, transform: "none" },
   headerNavDark: { color: "#000" },
-  mobileMenuButton: { position: "fixed", zIndex: 90, top: "2em", left: "5%", display: "none", padding: 0, border: 0, background: "transparent", color: "#fff", fontSize: "1.2em", fontWeight: 700, "@media (max-width: 599px)": { display: "block" } },
+  dialog: {
+    position: "fixed",
+    inset: 0,
+    width: "100%",
+    height: "100%",
+    maxWidth: "none",
+    maxHeight: "none",
+    margin: 0,
+    borderWidth: 0,
+    padding: 0,
+    overflow: "hidden",
+    backgroundColor: "transparent",
+    color: "inherit",
+  },
+  mobileMenuButton: { position: "fixed", zIndex: 90, top: "2em", left: "5%", display: "none", padding: 0, borderWidth: 0, backgroundColor: "transparent", cursor: "pointer", color: "#fff", fontSize: "1.2em", fontWeight: 700, "@media (max-width: 599px)": { display: "block" } },
   mobileMenuDark: { color: "#000" },
   mobileMenu: { position: "fixed", zIndex: 200, inset: 0, display: "grid", placeItems: "center", backgroundColor: RED, color: "#fff" },
-  mobileMenuClose: { position: "absolute", top: 24, left: 20, padding: 0, border: 0, background: "transparent", color: "#fff", fontWeight: 700 },
+  mobileMenuClose: { position: "absolute", top: 24, left: 20, padding: 0, borderWidth: 0, backgroundColor: "transparent", cursor: "pointer", color: "#fff", fontWeight: 700 },
   mobileMenuNav: { display: "flex", flexDirection: "column", alignItems: "center", gap: 36, fontSize: 72, fontWeight: 700, lineHeight: 1 },
   home: { position: "relative", height: "100vh", display: "grid", placeItems: "center", overflow: "hidden" },
   homeLogo: { position: "relative", zIndex: 20 },
@@ -919,7 +1027,7 @@ const styles = stylex.create({
   resume: { display: "flex", alignItems: "center", justifyContent: "center", color: RED },
   aboutFooter: { padding: "70px 0", backgroundColor: "#fff", textAlign: "center" },
   casePage: { position: "relative", backgroundColor: "#fff" },
-  caseBack: { position: "fixed", zIndex: 85, top: 96, left: "3%", display: "flex", alignItems: "center", color: "#fff", fontSize: 16, opacity: 1, transition: "opacity .15s ease", "@media (max-width: 599px)": { display: "none" } },
+  caseBack: { position: "fixed", zIndex: 85, top: 96, left: "3%", display: "flex", alignItems: "center", color: "#fff", mixBlendMode: "difference", fontSize: 16, opacity: 1, transition: "opacity .15s ease", "@media (max-width: 599px)": { display: "none" } },
   caseBackHidden: { opacity: 0, pointerEvents: "none" },
   caseNav: { position: "fixed", zIndex: 70, left: "3%", bottom: "3em", display: "flex", flexDirection: "column", gap: 5, color: "#fff", fontSize: 18, transform: "none", mixBlendMode: "difference", transition: "bottom 1s cubic-bezier(0,1,.5,1),transform 1s cubic-bezier(0,1,.5,1)", "@media (max-width: 599px)": { display: "none" } },
   caseNavScrolled: { bottom: "50%", transform: "translateY(50%)" },
